@@ -1,0 +1,31 @@
+# Publishes the app file named in release.env, only if its checksum matches.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [release.env]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Read settings
+        run: curl -fsSL "https://raw.githubusercontent.com/$GH_REPO/$GITHUB_SHA/release.env" >> "$GITHUB_ENV"
+      - name: Fetch and check the app
+        run: |
+          curl -fsSL -o "FITSYNC-AI-$VERSION.apk" "$SOURCE"
+          echo "$SHA256  FITSYNC-AI-$VERSION.apk" | sha256sum -c -
+          echo "$SHA256  FITSYNC-AI-$VERSION.apk" > SHA256SUMS.txt
+      - name: Publish
+        run: |
+          gh release create "v$VERSION" "FITSYNC-AI-$VERSION.apk" SHA256SUMS.txt --target "$GITHUB_SHA" --title "FITSYNC AI $VERSION" --notes "Android app for direct download.
+
+          - Package: \`com.fitsyncai.app\`, version $VERSION ($VERSION_CODE)
+          - Needs Android 7.0 or newer
+          - SHA-256: \`$SHA256\`
+
+          Install steps: https://fitsync-ai-zeta.vercel.app/#install"
